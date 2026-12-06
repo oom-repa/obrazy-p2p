@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { ArtworkCard } from "@/components/artwork-card";
 import { currentUser } from "@/lib/auth";
+import { ensureDemoData } from "@/lib/demo-data";
 import { TECHNIQUES, VALUE_BANDS, parseFilters } from "@/lib/artworks";
 import { catalogCities, searchArtworks } from "@/lib/queries";
 
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<Record<string, string | string[]>> }) {
   // Obrazy jsou veřejné jen pro přihlášené – nepřihlášený uvidí úvod.
-  if (!(await currentUser())) return <Intro />;
+  const user = await currentUser();
+  if (!user) return <Intro />;
+  await ensureDemoData(user.id);
 
   const filters = parseFilters(await searchParams);
   const [results, cities] = await Promise.all([searchArtworks(filters), catalogCities()]);
