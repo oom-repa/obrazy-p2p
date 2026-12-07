@@ -1,8 +1,55 @@
 # Obrazy na půl roku
 
-P2P půjčování a výměna obrazů („Airbnb na obrazy“): vlastníte obraz → nabídnete ho → půjčíte si jiný → za pár měsíců rotace dál. Appka řeší nabídku, žádost a domluvu; předání, kauce i pojištění probíhají offline mezi lidmi. Zadání: [Trello karta](https://trello.com/c/56vZr5Co).
+P2P půjčování a výměna obrazů („Airbnb na obrazy“): vlastníte obraz → nabídnete ho → půjčíte si jiný → za pár měsíců rotace dál. Appka řeší nabídku, žádost a domluvu; předání, kauce i pojištění probíhají offline mezi lidmi.
 
 **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind, Neon Postgres (Frankfurt) + Drizzle (jen query builder), Neon Auth (Managed Better Auth, e-mail + heslo), Neon Object Storage (privátní bucket, presigned URL). Hosting Vercel (`fra1`), `Dockerfile` jako záložní cesta.
+
+## Kontext
+
+Co appka řeší a proč. Tahle sekce je zadání pro vývojáře a coding agenty; zbytek README popisuje, co je hotové a jak to spustit.
+
+### Problém
+Dívat se celý rok na stejné obrazy omrzí, ale kupovat nové je drahé. Stačilo by vlastnit jeden a obrazy mezi lidmi půjčovat a po půl roce posílat dál.
+
+### Pro koho
+Lidé, kteří mají doma obrazy a chtějí je obměňovat.
+
+### Co má appka dělat
+- Moje obrazy: 1–5 fotek, název, autor, rozměry, technika, orientační hodnota v pásmech, město, popis, stav (k zapůjčení, právě půjčeno, skryto).
+- Katalog jako galerie (fotky na prvním místě), filtry město, styl, rozměry, hodnota. Katalog vidí jen přihlášení.
+- Žádost o zápůjčku je jádro: text, volitelně nabídka vlastního obrazu na výměnu, doba 1, 3 nebo 6 měsíců. Vlastník přijme nebo odmítne.
+- Kontakty se odkryjí až po přijetí.
+- Zápůjčka ve stavech domluveno, předáno, vráceno; u výměny jsou provázané obě strany; půjčený obraz je v katalogu označený.
+- Blížící se konec zápůjčky jen jako štítek v přehledu.
+- Důvěra: počet úspěšných zápůjček na profilu, po vrácení hodnocení palcem a komentářem.
+- Viditelná věta, že předání, kauci a pojištění si strany domlouvají samy.
+
+### Co záměrně není v rozsahu
+- Platby, kauce v systému, pojištění, doprava, chat, aukce a prodej, AI.
+
+### Hotovo, když
+1. Nahraju obraz s fotkami a najdu cizí přes filtry.
+2. Pošlu žádost s nabídkou výměny, vlastník přijme, oba vidíme kontakty.
+3. Zápůjčka projde stavy předáno a vráceno a obraz se vrátí do katalogu.
+4. Profil ukazuje počet úspěšných zápůjček a hodnocení.
+
+### Kde je potenciál a co má prototyp ověřit
+- Výměna obrazů mezi domácnostmi jako byznys prakticky neexistuje. Fungující modely půjčují vlastní kurátorovaný inventář za předplatné, hlavně firmám (kanceláře, hotely).
+- Bolest je slabá a náhrada zdarma (výměna s kamarády). Poplatek za výměnu nikdo nezaplatí.
+- Nulový test: skupina na sociální síti „vyměň si obraz“. Když se výměny nechytí ani zdarma, hypotéza neplatí.
+- Jediná komerční ozvěna: rotace umění v ubytovacích a kancelářských prostorech, což je jiný byznys.
+- Ověřit: svěří lidé obraz cizímu člověku a co by jim dodalo jistotu?
+
+### Rizika a hranice
+- Hlavní problém je pojištění a ochrana před poškozením; křehká logistika.
+- Spory o hodnotu (originál proti tisku).
+- Málo lidí vlastní „směnitelné“ umění. Nápad je hodnocený jako slabší.
+
+### Zásady pro prototyp
+- Řeší se hlavní průchod, ne okrajové stavy. Appka má vypadat jako hotový produkt, uvnitř zůstat jednoduchá.
+- Nemusí být v produkční kvalitě, ale musí jít snadno hlásit a rychle opravovat chyby.
+- Rozhoduje, jestli prototyp ukáže podnikatelský potenciál nápadu.
+- Repo je veřejné: žádná tajemství, v seedu jen vymyšlená data.
 
 ## Jak to funguje
 
