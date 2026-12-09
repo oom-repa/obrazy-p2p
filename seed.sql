@@ -1,7 +1,8 @@
--- Fiktivní ukázková data: 8 obrazů od 3 uživatelů + 1 běžící zápůjčka.
--- Fotky jsou vlastní generované obrázky v seed/photos (nahraje je scripts/seed.mjs).
--- Předpoklad: v appce jsou zaregistrované účty demo@, jan@ a eva@obrazy-p2p-demo.cz.
--- Spouští se jednou: npm run db:seed.
+-- Fiktivní ukázková data: 8 obrazů od 3 uživatelů + 1 běžící zápůjčka, k tomu data demo účtů rolí
+-- (vlastník a zájemce, druhý blok dole). Fotky jsou vlastní generované obrázky v seed/photos (nahraje je scripts/seed.mjs).
+-- Předpoklad: v appce jsou zaregistrované účty demo@, jan@ a eva@obrazy-p2p-demo.cz
+-- (pro druhý blok i vlastnik@ a zajemce@obrazy-p2p-demo.cz, heslo DEMO_PASSWORD).
+-- Oba bloky jsou idempotentní: npm run db:seed jde pustit znovu.
 DO $$
 DECLARE
   demo text := (SELECT id::text FROM neon_auth."user" WHERE email = 'demo@obrazy-p2p-demo.cz');
@@ -48,4 +49,69 @@ BEGIN
   INSERT INTO loans (artwork_id, lender_id, borrower_id, duration_months, status, agreed_at, handed_over_at)
     VALUES (lent, jan, demo, 6, 'handed_over', '2026-06-10', '2026-06-15');
   UPDATE artworks SET status = 'lent' WHERE id = lent;
+END $$;
+
+-- Demo účty rolí (lib/demo-account.ts): demo-vlastnik má několik obrazů a čekající žádosti,
+-- demo-zajemce má jednu schválenou zápůjčku (domluveno, kontakty vidí obě strany). `demo` je provozovatel.
+DO $$
+DECLARE
+  vlastnik text := (SELECT id::text FROM neon_auth."user" WHERE email = 'vlastnik@obrazy-p2p-demo.cz');
+  zajemce text := (SELECT id::text FROM neon_auth."user" WHERE email = 'zajemce@obrazy-p2p-demo.cz');
+  jan text := (SELECT id::text FROM neon_auth."user" WHERE email = 'jan@obrazy-p2p-demo.cz');
+  jezero uuid;
+  kruhy uuid;
+  kviti uuid;
+  kompozice uuid;
+  accepted uuid;
+BEGIN
+  IF vlastnik IS NULL OR zajemce IS NULL THEN
+    RAISE NOTICE 'seed: demo účty rolí přeskočeny – zaregistrujte vlastnik@ a zajemce@obrazy-p2p-demo.cz';
+    RETURN;
+  END IF;
+  IF EXISTS (SELECT 1 FROM artworks WHERE owner_id = vlastnik) THEN
+    RAISE NOTICE 'seed: data demo účtů rolí už existují';
+    RETURN;
+  END IF;
+
+  INSERT INTO profiles (user_id, name, email, phone) VALUES
+    (vlastnik, 'Věra Vlastníková', 'vlastnik@obrazy-p2p-demo.cz', '+420 600 000 004'),
+    (zajemce, 'Zbyněk Zájemný', 'zajemce@obrazy-p2p-demo.cz', '+420 600 000 005')
+  ON CONFLICT (user_id) DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone;
+
+  WITH new_artworks AS (
+    INSERT INTO artworks (owner_id, title, author, width_cm, height_cm, technique, value_band, city, description) VALUES
+      (vlastnik, 'Ranní jezero', 'V. Vlastníková', 50, 35, 'akvarel', 'do5', 'Praha', 'Akvarel v tenkém dubovém rámu, klidné ranní světlo.'),
+      (vlastnik, 'Tečky a kruhy', '', 60, 60, 'grafika', '5-20', 'Praha', 'Sítotisk z malé edice, hodí se do pracovny.'),
+      (vlastnik, 'Polní kvítí', 'V. Vlastníková', 40, 55, 'akvarel', 'do5', 'Praha', 'Jemné barvy, ideální do ložnice.'),
+      (vlastnik, 'Modrá geometrie', '', 80, 80, 'akryl', '20-100', 'Praha', 'Výrazná abstrakce na plátně, bez rámu.')
+    RETURNING id, title
+  )
+  INSERT INTO artwork_photos (artwork_id, storage_key, position)
+  SELECT id, 'seed/' || CASE title
+      WHEN 'Ranní jezero' THEN '04-modre-rano' WHEN 'Tečky a kruhy' THEN '05-kruhy'
+      WHEN 'Polní kvítí' THEN '08-kvetiny' ELSE '02-kompozice' END || '.jpg', 0
+  FROM new_artworks;
+
+  SELECT id INTO jezero FROM artworks WHERE owner_id = vlastnik AND title = 'Ranní jezero';
+  SELECT id INTO kruhy FROM artworks WHERE owner_id = vlastnik AND title = 'Tečky a kruhy';
+  SELECT id INTO kviti FROM artworks WHERE owner_id = vlastnik AND title = 'Polní kvítí';
+
+  -- Čekající žádost zájemce u vlastníka: vlastník ji přijme a oba uvidí kontakty.
+  INSERT INTO loan_requests (artwork_id, requester_id, message, duration_months) VALUES
+    (jezero, zajemce, 'Dobrý den, jezero by se krásně hodilo nad komodu v předsíni. Na tři měsíce, předání kdykoli o víkendu.', 3);
+
+  -- Čekající žádost od Jana s nabídkou výměny (když Jan v databázi je).
+  IF jan IS NOT NULL THEN
+    SELECT id INTO kompozice FROM artworks WHERE owner_id = jan AND title = 'Kompozice s modrou' AND status = 'available';
+    INSERT INTO loan_requests (artwork_id, requester_id, message, offered_artwork_id, duration_months) VALUES
+      (kruhy, jan, 'Kruhy by mi sedly do pracovny. Nabízím na oplátku svou Kompozici s modrou.', kompozice, 6);
+  END IF;
+
+  -- Schválená zápůjčka zájemce: Polní kvítí, domluveno před třemi dny, zatím nepředáno.
+  INSERT INTO loan_requests (artwork_id, requester_id, message, duration_months, status)
+    VALUES (kviti, zajemce, 'Rád bych si kvítí pověsil na jaře do ložnice.', 6, 'accepted')
+    RETURNING id INTO accepted;
+  INSERT INTO loans (artwork_id, request_id, lender_id, borrower_id, duration_months, status, agreed_at)
+    VALUES (kviti, accepted, vlastnik, zajemce, 6, 'agreed', current_date - 3);
+  UPDATE artworks SET status = 'lent' WHERE id = kviti;
 END $$;

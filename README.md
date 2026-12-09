@@ -58,6 +58,7 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 3. **Žádost** (`/obraz/[id]`): zpráva, doba 1/3/6 měsíců a volitelně vlastní obraz na výměnu. Vlastník v `/zapujcky` přijme nebo odmítne.
 4. **Zápůjčka** (`/zapujcka/[id]`): po přijetí obě strany vidí kontakty; stavy domluveno → předáno → vráceno. U výměny jsou půjčené oba obrazy, po vrácení se oba vrátí do katalogu. Blížící se konec (≤ 14 dní) = štítek v přehledu.
 5. **Důvěra:** po vrácení palec + komentář; veřejný profil `/uzivatel/[id]` s počtem úspěšných zápůjček.
+6. **Administrace** (`/administrace`): jen pro provozovatele, přehled uživatelů, obrazů, žádostí a zápůjček (jen čtení).
 
 **Soukromí:** e-mail a telefon se čtou jen v `getLoanForParty` (`lib/queries.ts`) pro dvě strany zápůjčky. Zápisy kontrolují vlastníka nebo strany zápůjčky v `app/actions.ts`; jednu běžící zápůjčku na obraz hlídá i unikátní index.
 
@@ -67,7 +68,8 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 - `lib/` – `artworks.ts` (číselníky, stavy, termíny, filtry; čistá logika), `queries.ts` (čtení), `access.ts` (profil přihlášeného), `storage.ts` (S3), `schema.ts` (zrcadlí migrace)
 - `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); nasazenou migraci needitovat, přidat novou
 - `seed.sql` + `seed/photos` + `npm run db:seed` – 8 fiktivních obrazů od 3 uživatelů + 1 běžící zápůjčka (fotky jsou vlastní generované obrázky)
-- `lib/demo-data.ts` – kdo ještě nemá vlastní obraz, dostane po přihlášení 2 ukázkové obrazy, příchozí a odeslanou žádost
+- `lib/demo-data.ts` – kdo ještě nemá vlastní obraz, dostane po přihlášení 2 ukázkové obrazy, příchozí a odeslanou žádost (demo účty rolí ne, ty mají data ze `seed.sql`)
+- `lib/demo-account.ts` – demo účty rolí a kdo je provozovatel; `lib/admin.ts` – dotazy administrace
 - `tests/` – `node --test`
 
 ## Spuštění
@@ -76,7 +78,7 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 cp .env.example .env.local   # hodnoty z Neon konzole (Postgres, Auth, Storage)
 npm install
 npm run db:migrate
-npm run dev                  # zaregistrujte demo@, jan@ a eva@obrazy-p2p-demo.cz
+npm run dev                  # zaregistrujte demo@, jan@, eva@, vlastnik@ a zajemce@obrazy-p2p-demo.cz
 npm run db:seed
 npm test && npm run lint && npm run build
 ```
@@ -89,4 +91,12 @@ Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, bu
 
 Registrace jen pro pozvané: e-maily nebo domény (`@firma.cz`) z env `ALLOWED_EMAILS` (čárkami, typ *plain*; prázdné = nikdo, přihlášení existujících účtů funguje dál). Kontrolu v `app/api/auth` jde obejít přímým voláním Neon Auth, proto ji skutečně vynucuje blokující webhook Neon Auth `user.before_create` na `https://<adresa appky>/api/neon-auth-webhook` (*Settings → Better Auth → Webhooks*).
 
-Demo pro zájemce: přihlášení jménem `demo` a heslem `demo` server přeloží na demo účet `demo@obrazy-p2p-demo.cz` (`lib/demo-account.ts`); jeho heslo je jen v env `DEMO_PASSWORD` (ve Vercelu typ sensitive).
+Demo pro zájemce: každá role má vlastní demo účet, na přihlašovací stránce jsou tlačítka „Vyzkoušet jako …“. Server přeloží jméno a heslo `demo` na demo účet (`lib/demo-account.ts`); heslo všech demo účtů je jen v env `DEMO_PASSWORD` (ve Vercelu typ sensitive).
+
+| Jméno / heslo | Účet | Role a data ze seedu |
+| --- | --- | --- |
+| `demo-vlastnik` / `demo` | `vlastnik@obrazy-p2p-demo.cz` | vlastník: 4 obrazy, čekající žádosti (od zájemce a od Jana s výměnou) |
+| `demo-zajemce` / `demo` | `zajemce@obrazy-p2p-demo.cz` | zájemce: jedna schválená zápůjčka (domluveno, kontakty viditelné) |
+| `demo` / `demo` | `demo@obrazy-p2p-demo.cz` | provozovatel: administrace `/administrace` |
+
+Role se odvozuje jen z e-mailu, v appce ji nejde změnit. Další provozovatele jde přidat env `OPERATOR_EMAILS`. Demo účty jsou sdílené: kdo přijme žádost nebo posune zápůjčku, změní data i dalším; obnova = smazat data demo účtů a znovu `npm run db:seed`.
