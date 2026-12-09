@@ -67,9 +67,10 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 - `app/` – stránky, server actions (`app/actions.ts`), `app/api/health`
 - `lib/` – `artworks.ts` (číselníky, stavy, termíny, filtry; čistá logika), `queries.ts` (čtení), `access.ts` (profil přihlášeného), `storage.ts` (S3), `schema.ts` (zrcadlí migrace)
 - `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); nasazenou migraci needitovat, přidat novou
-- `seed.sql` + `seed/photos` + `npm run db:seed` – 8 fiktivních obrazů od 3 uživatelů + 1 běžící zápůjčka (fotky jsou vlastní generované obrázky)
+- `scripts/demo-setup.mjs` – po migracích při produkčním buildu (a v Dockeru při startu): založí demo účty, nahraje `seed.sql` a fotky ze `seed/photos`; idempotentní (ručně `npm run db:seed`)
+- `seed.sql` + `seed/photos` – 8 fiktivních obrazů od 3 uživatelů + 1 běžící zápůjčka, data demo účtů rolí (fotky jsou vlastní generované obrázky)
 - `lib/demo-data.ts` – kdo ještě nemá vlastní obraz, dostane po přihlášení 2 ukázkové obrazy, příchozí a odeslanou žádost (demo účty rolí ne, ty mají data ze `seed.sql`)
-- `lib/demo-account.ts` – demo účty rolí a kdo je provozovatel; `lib/admin.ts` – dotazy administrace
+- `lib/demo-accounts.mjs` – seznam demo účtů; `lib/demo-account.ts` – přeložení `demoN` na účet a kdo je provozovatel; `lib/demo-provision.mjs` – založení účtů v `neon_auth`; `lib/admin.ts` – dotazy administrace
 - `tests/` – `node --test`
 
 ## Spuštění
@@ -78,8 +79,8 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 cp .env.example .env.local   # hodnoty z Neon konzole (Postgres, Auth, Storage)
 npm install
 npm run db:migrate
-npm run dev                  # zaregistrujte demo@, jan@, eva@, vlastnik@ a zajemce@obrazy-p2p-demo.cz
-npm run db:seed
+npm run db:seed              # demo účty + ukázková data (potřebuje DEMO_PASSWORD)
+npm run dev
 npm test && npm run lint && npm run build
 ```
 
@@ -91,12 +92,19 @@ Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, bu
 
 Registrace jen pro pozvané: e-maily nebo domény (`@firma.cz`) z env `ALLOWED_EMAILS` (čárkami, typ *plain*; prázdné = nikdo, přihlášení existujících účtů funguje dál). Kontrolu v `app/api/auth` jde obejít přímým voláním Neon Auth, proto ji skutečně vynucuje blokující webhook Neon Auth `user.before_create` na `https://<adresa appky>/api/neon-auth-webhook` (*Settings → Better Auth → Webhooks*).
 
-Demo pro zájemce: každá role má vlastní demo účet, na přihlašovací stránce jsou tlačítka „Vyzkoušet jako …“. Server přeloží jméno a heslo `demo` na demo účet (`lib/demo-account.ts`); heslo všech demo účtů je jen v env `DEMO_PASSWORD` (ve Vercelu typ sensitive).
+Demo pro zájemce: každá role má vlastní demo účet, na přihlašovací stránce jsou tlačítka „Vyzkoušet jako …“. Přihlašuje se jménem a heslem `demo`, e-maily jsou jen technické a uživatel je nevidí. Server (`app/api/auth`) jméno přeloží na technický e-mail a heslo z env `DEMO_PASSWORD` (ve Vercelu typ sensitive, aspoň 8 znaků).
 
-| Jméno / heslo | Účet | Role a data ze seedu |
-| --- | --- | --- |
-| `demo-vlastnik` / `demo` | `vlastnik@obrazy-p2p-demo.cz` | vlastník: 4 obrazy, čekající žádosti (od zájemce a od Jana s výměnou) |
-| `demo-zajemce` / `demo` | `zajemce@obrazy-p2p-demo.cz` | zájemce: jedna schválená zápůjčka (domluveno, kontakty viditelné) |
-| `demo` / `demo` | `demo@obrazy-p2p-demo.cz` | provozovatel: administrace `/administrace` |
+| Jméno / heslo | Role a data ze seedu |
+| --- | --- |
+| `demo1` / `demo` | vlastník: 4 obrazy, čekající žádosti (od zájemce a od Jana s výměnou) |
+| `demo2` / `demo` | zájemce: jedna schválená zápůjčka (domluveno, kontakty viditelné) |
+| `demo3` / `demo` | provozovatel: administrace `/administrace` |
 
-Role se odvozuje jen z e-mailu, v appce ji nejde změnit. Další provozovatele jde přidat env `OPERATOR_EMAILS`. Demo účty jsou sdílené: kdo přijme žádost nebo posune zápůjčku, změní data i dalším; obnova = smazat data demo účtů a znovu `npm run db:seed`.
+Původní `demo` / `demo` funguje dál jako alias pro provozovatele.
+
+**Demo účty se zakládají samy**, nic se neregistruje ani nespouští ručně:
+- Při produkčním buildu (`vercel-build`: migrace → `scripts/demo-setup.mjs` → `next build`) se účty idempotentně zapíšou přímo do schématu `neon_auth` (Neon Auth = Managed Better Auth, uživatelé žijí v databázi appky): uživatel s ověřeným e-mailem + credential účet s hashem hesla ve formátu Better Auth (scrypt, `salt:hash`). Nezávisí to na trusted domains, webhooku `user.before_create` ani na ověřování e-mailu. Když se `DEMO_PASSWORD` změní, heslo se při dalším buildu srovná. Spolu s nimi vzniknou fiktivní sousedé Jan a Eva (bez hesla), pak `seed.sql` a fotky do Object Storage.
+- Pojistka: když demo účet při přihlášení chybí, server ho založí těsně před přihlášením (`lib/demo-ensure.ts`).
+- Chyba v `demo-setup` build nezastaví (jen se zaloguje).
+
+Role se odvozuje jen z e-mailu, v appce ji nejde změnit. Další provozovatele jde přidat env `OPERATOR_EMAILS`. Demo účty jsou sdílené: kdo přijme žádost nebo posune zápůjčku, změní data i dalším.

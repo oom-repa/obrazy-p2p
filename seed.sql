@@ -1,8 +1,8 @@
 -- Fiktivní ukázková data: 8 obrazů od 3 uživatelů + 1 běžící zápůjčka, k tomu data demo účtů rolí
--- (vlastník a zájemce, druhý blok dole). Fotky jsou vlastní generované obrázky v seed/photos (nahraje je scripts/seed.mjs).
--- Předpoklad: v appce jsou zaregistrované účty demo@, jan@ a eva@obrazy-p2p-demo.cz
--- (pro druhý blok i vlastnik@ a zajemce@obrazy-p2p-demo.cz, heslo DEMO_PASSWORD).
--- Oba bloky jsou idempotentní: npm run db:seed jde pustit znovu.
+-- (demo1 vlastník a demo2 zájemce, druhý blok dole). Fotky jsou vlastní generované obrázky v seed/photos.
+-- Spouští se samo při produkčním buildu (scripts/demo-setup.mjs), který předtím v neon_auth založí
+-- demo účty (demo@ = demo3 provozovatel, vlastnik@, zajemce@) i fiktivní sousedy jan@ a eva@obrazy-p2p-demo.cz.
+-- Oba bloky jsou idempotentní: když data už jsou, přeskočí se.
 DO $$
 DECLARE
   demo text := (SELECT id::text FROM neon_auth."user" WHERE email = 'demo@obrazy-p2p-demo.cz');
@@ -11,7 +11,8 @@ DECLARE
   lent uuid;
 BEGIN
   IF demo IS NULL OR jan IS NULL OR eva IS NULL THEN
-    RAISE EXCEPTION 'Nejdřív zaregistrujte demo@, jan@ a eva@obrazy-p2p-demo.cz';
+    RAISE NOTICE 'seed: chybí uživatelé demo@, jan@ nebo eva@obrazy-p2p-demo.cz (založí je scripts/demo-setup.mjs)';
+    RETURN;
   END IF;
   IF EXISTS (SELECT 1 FROM artworks WHERE owner_id IN (demo, jan, eva)) THEN
     RAISE NOTICE 'seed: data už existují';
@@ -51,8 +52,8 @@ BEGIN
   UPDATE artworks SET status = 'lent' WHERE id = lent;
 END $$;
 
--- Demo účty rolí (lib/demo-account.ts): demo-vlastnik má několik obrazů a čekající žádosti,
--- demo-zajemce má jednu schválenou zápůjčku (domluveno, kontakty vidí obě strany). `demo` je provozovatel.
+-- Demo účty rolí (lib/demo-accounts.mjs): demo1 (vlastník) má několik obrazů a čekající žádosti,
+-- demo2 (zájemce) má jednu schválenou zápůjčku (domluveno, kontakty vidí obě strany). demo3 je provozovatel.
 DO $$
 DECLARE
   vlastnik text := (SELECT id::text FROM neon_auth."user" WHERE email = 'vlastnik@obrazy-p2p-demo.cz');
@@ -65,7 +66,7 @@ DECLARE
   accepted uuid;
 BEGIN
   IF vlastnik IS NULL OR zajemce IS NULL THEN
-    RAISE NOTICE 'seed: demo účty rolí přeskočeny – zaregistrujte vlastnik@ a zajemce@obrazy-p2p-demo.cz';
+    RAISE NOTICE 'seed: demo účty rolí přeskočeny – chybí vlastnik@ nebo zajemce@obrazy-p2p-demo.cz';
     RETURN;
   END IF;
   IF EXISTS (SELECT 1 FROM artworks WHERE owner_id = vlastnik) THEN

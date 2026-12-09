@@ -1,51 +1,37 @@
 /**
- * Demo účty pro zájemce, jeden pro každou roli: přihlášení demo jménem a heslem `demo`.
- * Neon Auth chce e-mail a heslo aspoň 8 znaků, proto server (app/api/auth) před přihlášením
- * přeloží demo jméno + `demo` na e-mail demo účtu. Heslo všech demo účtů je jen v env `DEMO_PASSWORD`.
- * Každý demo účet má vlastní data ze seedu (seed.sql).
+ * Demo účty pro zájemce, jeden pro každou roli (seznam v lib/demo-accounts.mjs).
+ * Přihlašuje se jménem `demo1`, `demo2`, `demo3` a heslem „demo“; původní `demo` je alias pro provozovatele.
+ * Neon Auth chce e-mail a heslo aspoň 8 znaků, proto server (app/api/auth) dvojici přeloží
+ * na technický e-mail a heslo z env `DEMO_PASSWORD`. Účty se zakládají samy (lib/demo-provision.mjs):
+ * při buildu a pojistně při prvním přihlášení. Data mají ze seed.sql.
  */
+import { DEMO_ACCOUNTS, DEMO_LEGACY_LOGIN, DEMO_PASSWORD_LOGIN } from "./demo-accounts.mjs";
+
+export { DEMO_ACCOUNTS, DEMO_LEGACY_LOGIN, DEMO_PASSWORD_LOGIN };
+
 export type DemoRole = "vlastnik" | "zajemce" | "provozovatel";
+export type DemoAccount = (typeof DEMO_ACCOUNTS)[number];
 
-export type DemoAccount = { login: string; email: string; role: DemoRole; label: string; description: string };
-
-export const DEMO_PASSWORD_LOGIN = "demo";
-export const DEMO_LOGIN = "demo";
-/** Provozovatel (administrace). */
-export const DEMO_EMAIL = "demo@obrazy-p2p-demo.cz";
-
-export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
-  {
-    login: "demo-vlastnik",
-    email: "vlastnik@obrazy-p2p-demo.cz",
-    role: "vlastnik",
-    label: "vlastník",
-    description: "Má několik obrazů a čekající žádost – přijměte ji a uvidíte kontakt.",
-  },
-  {
-    login: "demo-zajemce",
-    email: "zajemce@obrazy-p2p-demo.cz",
-    role: "zajemce",
-    label: "zájemce",
-    description: "Má jednu schválenou zápůjčku – požádejte o další obraz z katalogu.",
-  },
-  {
-    login: DEMO_LOGIN,
-    email: DEMO_EMAIL,
-    role: "provozovatel",
-    label: "provozovatel",
-    description: "Administrace: přehled uživatelů, obrazů, žádostí a zápůjček.",
-  },
-];
+/** Provozovatel (administrace) = poslední demo účet. */
+export const DEMO_OPERATOR = DEMO_ACCOUNTS[DEMO_ACCOUNTS.length - 1];
+export const DEMO_EMAIL = DEMO_OPERATOR.email;
 
 const normalize = (email: string) => email.trim().toLowerCase();
 
-/** Demo jméno + `demo` → e-mail demo účtu a `demoPassword`; jinak (i bez `demoPassword`) beze změny. */
+/** Demo účet podle přihlašovacího jména (`demo1`, …, alias `demo` = provozovatel). */
+export function findDemoAccount(login: string): DemoAccount | undefined {
+  const name = normalize(login);
+  if (name === DEMO_LEGACY_LOGIN) return DEMO_OPERATOR;
+  return DEMO_ACCOUNTS.find((a) => a.login === name);
+}
+
+/** `demoN` / `demo` → technický e-mail demo účtu a `demoPassword`; jinak (i bez `demoPassword`) beze změny. */
 export function resolveDemoLogin(
   email: string,
   password: string,
   demoPassword: string | undefined,
 ): { email: string; password: string } {
-  const account = DEMO_ACCOUNTS.find((a) => a.login === normalize(email));
+  const account = findDemoAccount(email);
   if (demoPassword && account && password === DEMO_PASSWORD_LOGIN) {
     return { email: account.email, password: demoPassword };
   }
