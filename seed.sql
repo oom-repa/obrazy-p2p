@@ -1,7 +1,7 @@
 -- Fiktivní ukázková data: 8 obrazů od 3 uživatelů + 1 běžící zápůjčka, k tomu data demo účtů rolí
--- (demo1 vlastník a demo2 zájemce, druhý blok dole). Fotky jsou vlastní generované obrázky v seed/photos.
+-- (vlastnik.vera a zajemce.zbynek, druhý blok dole). Fotky jsou vlastní generované obrázky v seed/photos.
 -- Spouští se samo při produkčním buildu (scripts/demo-setup.mjs), který předtím v neon_auth založí
--- demo účty (demo@ = demo3 provozovatel, vlastnik@, zajemce@) i fiktivní sousedy jan@ a eva@obrazy-p2p-demo.cz.
+-- demo účty (demo@ = provozovatel, vlastnik@, zajemce@) i fiktivní sousedy jan@ a eva@obrazy-p2p-demo.cz.
 -- Oba bloky jsou idempotentní: když data už jsou, přeskočí se.
 DO $$
 DECLARE
@@ -52,8 +52,8 @@ BEGIN
   UPDATE artworks SET status = 'lent' WHERE id = lent;
 END $$;
 
--- Demo účty rolí (lib/demo-accounts.mjs): demo1 (vlastník) má několik obrazů a čekající žádosti,
--- demo2 (zájemce) má jednu schválenou zápůjčku (domluveno, kontakty vidí obě strany). demo3 je provozovatel.
+-- Demo účty rolí (lib/demo-accounts.mjs): vlastnik.vera (Věra Vlastníková) má několik obrazů a čekající žádosti,
+-- zajemce.zbynek (Zbyněk Zájemný) má jednu schválenou zápůjčku (domluveno, kontakty vidí obě strany). provozovatel (Dana Demová) má administraci.
 DO $$
 DECLARE
   vlastnik text := (SELECT id::text FROM neon_auth."user" WHERE email = 'vlastnik@obrazy-p2p-demo.cz');

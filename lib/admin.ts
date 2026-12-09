@@ -5,7 +5,7 @@ import { isOperator } from "@/lib/demo-account";
 import { artworks, loanRequests, loans, profiles } from "@/lib/schema";
 
 // Administrace pro provozovatele: jen čtení, přehled celé platformy.
-// Provozovatel je demo účet `demo` nebo e-mail z env OPERATOR_EMAILS (lib/demo-account.ts).
+// Provozovatel je demo účet `provozovatel` nebo e-mail z env OPERATOR_EMAILS (lib/demo-account.ts).
 
 /** Je přihlášený uživatel provozovatel? */
 export function profileIsOperator(profile: { email: string }) {

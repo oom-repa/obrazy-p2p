@@ -70,7 +70,7 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 - `scripts/demo-setup.mjs` – po migracích při produkčním buildu (a v Dockeru při startu): založí demo účty, nahraje `seed.sql` a fotky ze `seed/photos`; idempotentní (ručně `npm run db:seed`)
 - `seed.sql` + `seed/photos` – 8 fiktivních obrazů od 3 uživatelů + 1 běžící zápůjčka, data demo účtů rolí (fotky jsou vlastní generované obrázky)
 - `lib/demo-data.ts` – kdo ještě nemá vlastní obraz, dostane po přihlášení 2 ukázkové obrazy, příchozí a odeslanou žádost (demo účty rolí ne, ty mají data ze `seed.sql`)
-- `lib/demo-accounts.mjs` – seznam demo účtů; `lib/demo-account.ts` – přeložení `demoN` na účet a kdo je provozovatel; `lib/demo-provision.mjs` – založení účtů v `neon_auth`; `lib/admin.ts` – dotazy administrace
+- `lib/demo-accounts.mjs` – seznam demo účtů; `lib/demo-account.ts` – přeložení přihlašovacího jména na účet a kdo je provozovatel; `lib/demo-provision.mjs` – založení účtů v `neon_auth`; `lib/admin.ts` – dotazy administrace
 - `tests/` – `node --test`
 
 ## Spuštění
@@ -96,11 +96,11 @@ Demo pro zájemce: každá role má vlastní demo účet, na přihlašovací str
 
 | Jméno / heslo | Role a data ze seedu |
 | --- | --- |
-| `demo1` / `demo` | vlastník: 4 obrazy, čekající žádosti (od zájemce a od Jana s výměnou) |
-| `demo2` / `demo` | zájemce: jedna schválená zápůjčka (domluveno, kontakty viditelné) |
-| `demo3` / `demo` | provozovatel: administrace `/administrace` |
+| `vlastnik.vera` / `demo` | vlastnice Věra Vlastníková: 4 obrazy, čekající žádosti (od Zbyňka a od Jana s výměnou) |
+| `zajemce.zbynek` / `demo` | zájemce Zbyněk Zájemný: jedna schválená zápůjčka (domluveno, kontakty viditelné) |
+| `provozovatel` / `demo` | provozovatelka Dana Demová: administrace `/administrace` |
 
-Původní `demo` / `demo` funguje dál jako alias pro provozovatele.
+Skryté aliasy (na stránce nejsou): `demo` / `demo` = provozovatel, dřívější `demo1`–`demo3` = vlastník, zájemce, provozovatel.
 
 **Demo účty se zakládají samy**, nic se neregistruje ani nespouští ručně:
 - Při produkčním buildu (`vercel-build`: migrace → `scripts/demo-setup.mjs` → `next build`) se účty idempotentně zapíšou přímo do schématu `neon_auth` (Neon Auth = Managed Better Auth, uživatelé žijí v databázi appky): uživatel s ověřeným e-mailem + credential účet s hashem hesla ve formátu Better Auth (scrypt, `salt:hash`). Nezávisí to na trusted domains, webhooku `user.before_create` ani na ověřování e-mailu. Když se `DEMO_PASSWORD` změní, heslo se při dalším buildu srovná. Spolu s nimi vzniknou fiktivní sousedé Jan a Eva (bez hesla), pak `seed.sql` a fotky do Object Storage.

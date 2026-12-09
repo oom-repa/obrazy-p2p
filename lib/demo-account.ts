@@ -1,6 +1,7 @@
 /**
  * Demo účty pro zájemce, jeden pro každou roli (seznam v lib/demo-accounts.mjs).
- * Přihlašuje se jménem `demo1`, `demo2`, `demo3` a heslem „demo“; původní `demo` je alias pro provozovatele.
+ * Přihlašuje se jménem `vlastnik.vera`, `zajemce.zbynek`, `provozovatel` a heslem „demo“; skryté aliasy:
+ * `demo` (provozovatel) a dřívější `demo1`–`demo3`.
  * Neon Auth chce e-mail a heslo aspoň 8 znaků, proto server (app/api/auth) dvojici přeloží
  * na technický e-mail a heslo z env `DEMO_PASSWORD`. Účty se zakládají samy (lib/demo-provision.mjs):
  * při buildu a pojistně při prvním přihlášení. Data mají ze seed.sql.
@@ -18,14 +19,14 @@ export const DEMO_EMAIL = DEMO_OPERATOR.email;
 
 const normalize = (email: string) => email.trim().toLowerCase();
 
-/** Demo účet podle přihlašovacího jména (`demo1`, …, alias `demo` = provozovatel). */
+/** Demo účet podle přihlašovacího jména (`vlastnik.vera`, …, aliasy `demo` = provozovatel a `demoN`). */
 export function findDemoAccount(login: string): DemoAccount | undefined {
   const name = normalize(login);
   if (name === DEMO_LEGACY_LOGIN) return DEMO_OPERATOR;
-  return DEMO_ACCOUNTS.find((a) => a.login === name);
+  return DEMO_ACCOUNTS.find((a) => a.login === name || a.aliases.includes(name));
 }
 
-/** `demoN` / `demo` → technický e-mail demo účtu a `demoPassword`; jinak (i bez `demoPassword`) beze změny. */
+/** Jméno demo účtu (i alias) → technický e-mail demo účtu a `demoPassword`; jinak (i bez `demoPassword`) beze změny. */
 export function resolveDemoLogin(
   email: string,
   password: string,

@@ -37,7 +37,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     );
   }
 
-  // Jméno demoN + heslo `demo` přeloží server na demo účet dané role (lib/demo-account.ts).
+  // Jméno demo účtu + heslo `demo` přeloží server na demo účet dané role (lib/demo-account.ts).
   function tryAs(login: string) {
     run(() => authClient.signIn.email({ email: login, password: DEMO_PASSWORD_LOGIN }));
   }
@@ -72,7 +72,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           <section className="mt-6 space-y-3 border-t border-stone-200 pt-6">
             <h2 className="font-serif text-lg">Vyzkoušet bez registrace</h2>
             <p className="text-sm text-stone-500">
-              Jméno demo1–demo{DEMO_ACCOUNTS.length}, heslo vždy <b>{DEMO_PASSWORD_LOGIN}</b>.
+              Jméno podle role (např. {DEMO_ACCOUNTS[0].login}), heslo vždy <b>{DEMO_PASSWORD_LOGIN}</b>.
             </p>
             {DEMO_ACCOUNTS.map((account) => (
               <div key={account.login} className="space-y-1">
@@ -81,7 +81,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
                 </button>
                 <p className="text-sm text-stone-500">
                   <b>
-                    {account.login} – {account.label}
+                    {account.label.charAt(0).toUpperCase() + account.label.slice(1)} – {account.login}
                   </b>
                   : {account.description}
                 </p>

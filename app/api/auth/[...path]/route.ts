@@ -24,7 +24,7 @@ export async function POST(request: Request, context: Context) {
 }
 
 /**
- * Přihlášení `demoN` / `demo` (i alias `demo` / `demo`) přepíše na technický e-mail demo účtu a heslo z env
+ * Přihlášení demo účtu (`vlastnik.vera`, …, i skryté aliasy `demo`, `demoN`) s heslem `demo` přepíše na technický e-mail demo účtu a heslo z env
  * DEMO_PASSWORD. Chybějící demo účet se tu pojistně založí (běžně vzniká už při buildu, scripts/demo-setup.mjs).
  */
 async function withDemoLogin(request: Request): Promise<Request> {
