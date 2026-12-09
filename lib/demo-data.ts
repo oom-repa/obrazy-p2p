@@ -1,10 +1,11 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { isDemoEmail } from "@/lib/demo-account";
 import { db } from "@/lib/db";
 import { artworkPhotos, artworks, loanRequests, profiles } from "@/lib/schema";
 
 // Ukázková data pro každého uživatele: kdo ještě nemá žádný vlastní obraz, dostane dva fiktivní
 // obrazy (s fotkami ze seedu), jednu příchozí žádost od Jana a jednu svou žádost o obraz od Evy.
-// Katalog ostatních obrazů je sdílený ze seed.sql.
+// Katalog ostatních obrazů je sdílený ze seed.sql. Demo účty rolí mají vlastní data ze seed.sql, tady se přeskočí.
 
 const DEMO_ARTWORKS = [
   {
@@ -30,7 +31,8 @@ const DEMO_ARTWORKS = [
 ] as const;
 
 /** Idempotentní: zámek podle uživatele + kontrola v jedné transakci, takže ani souběžné načtení nezdvojí data. */
-export async function ensureDemoData(userId: string) {
+export async function ensureDemoData(userId: string, email: string) {
+  if (isDemoEmail(email)) return;
   const [own] = await db().select({ id: artworks.id }).from(artworks).where(eq(artworks.ownerId, userId)).limit(1);
   if (own) return;
 

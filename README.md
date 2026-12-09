@@ -58,6 +58,7 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 3. **Žádost** (`/obraz/[id]`): zpráva, doba 1/3/6 měsíců a volitelně vlastní obraz na výměnu. Vlastník v `/zapujcky` přijme nebo odmítne.
 4. **Zápůjčka** (`/zapujcka/[id]`): po přijetí obě strany vidí kontakty; stavy domluveno → předáno → vráceno. U výměny jsou půjčené oba obrazy, po vrácení se oba vrátí do katalogu. Blížící se konec (≤ 14 dní) = štítek v přehledu.
 5. **Důvěra:** po vrácení palec + komentář; veřejný profil `/uzivatel/[id]` s počtem úspěšných zápůjček.
+6. **Administrace** (`/administrace`): jen pro provozovatele, přehled uživatelů, obrazů, žádostí a zápůjček (jen čtení).
 
 6. **Zpětná vazba** (`components/feedback.tsx`, `app/feedback-actions.ts`, `lib/feedback.ts`): tlačítko „Zpětná vazba“ na každé stránce i pro nepřihlášené (Chyba / Nápad / Dojem, text s diktováním, nepovinně „Kdo jste“). Samo se přiloží adresa stránky, verze (commit), účet a role, prohlížeč, velikost okna a poslední chyba z konzole, nikdy obsah z appky. Otázky ve správnou chvíli (nejvýš jednou za návštěvu, jdou zavřít): po odeslání žádosti a po vložení obrazu „Co by vás uklidnilo ohledně poškození?“ (palec + věta; odpověď pak autor vidí u žádosti v `/zapujcky` a u obrazu), u prázdného výsledku filtru „Jaký obraz hledáte?“. Ukládá se do tabulky `feedback` a s env `FEEDBACK_GITHUB_TOKEN` zároveň jako issue do soukromého repa `FEEDBACK_GITHUB_REPO` (výchozí `oom-repa/zpetna-vazba`) se štítkem `obrazy-p2p`. Odkaz `?od=jmeno` se uloží do cookie a přidá ke všemu, co ten člověk pošle.
 
@@ -68,8 +69,10 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 - `app/` – stránky, server actions (`app/actions.ts`), `app/api/health`
 - `lib/` – `artworks.ts` (číselníky, stavy, termíny, filtry; čistá logika), `queries.ts` (čtení), `access.ts` (profil přihlášeného), `storage.ts` (S3), `schema.ts` (zrcadlí migrace)
 - `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); nasazenou migraci needitovat, přidat novou
-- `seed.sql` + `seed/photos` + `npm run db:seed` – 8 fiktivních obrazů od 3 uživatelů + 1 běžící zápůjčka (fotky jsou vlastní generované obrázky)
-- `lib/demo-data.ts` – kdo ještě nemá vlastní obraz, dostane po přihlášení 2 ukázkové obrazy, příchozí a odeslanou žádost
+- `scripts/demo-setup.mjs` – po migracích při produkčním buildu (a v Dockeru při startu): založí demo účty, nahraje `seed.sql` a fotky ze `seed/photos`; idempotentní (ručně `npm run db:seed`)
+- `seed.sql` + `seed/photos` – 8 fiktivních obrazů od 3 uživatelů + 1 běžící zápůjčka, data demo účtů rolí (fotky jsou vlastní generované obrázky)
+- `lib/demo-data.ts` – kdo ještě nemá vlastní obraz, dostane po přihlášení 2 ukázkové obrazy, příchozí a odeslanou žádost (demo účty rolí ne, ty mají data ze `seed.sql`)
+- `lib/demo-accounts.mjs` – seznam demo účtů; `lib/demo-account.ts` – přeložení přihlašovacího jména na účet a kdo je provozovatel; `lib/demo-provision.mjs` – založení účtů v `neon_auth`; `lib/admin.ts` – dotazy administrace
 - `tests/` – `node --test`
 
 ## Spuštění
@@ -78,8 +81,8 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 cp .env.example .env.local   # hodnoty z Neon konzole (Postgres, Auth, Storage)
 npm install
 npm run db:migrate
-npm run dev                  # zaregistrujte demo@, jan@ a eva@obrazy-p2p-demo.cz
-npm run db:seed
+npm run db:seed              # demo účty + ukázková data (potřebuje DEMO_PASSWORD)
+npm run dev
 npm test && npm run lint && npm run build
 ```
 
@@ -93,4 +96,19 @@ Registrace jen pro pozvané: e-maily nebo domény (`@firma.cz`) z env `ALLOWED_E
 
 Zpětná vazba: v env `FEEDBACK_GITHUB_TOKEN` (sensitive) fine-grained token jen s právem *Issues: write* na repu se zpětnou vazbou; bez něj se zpětná vazba jen uloží do DB.
 
-Demo pro zájemce: přihlášení jménem `demo` a heslem `demo` server přeloží na demo účet `demo@obrazy-p2p-demo.cz` (`lib/demo-account.ts`); jeho heslo je jen v env `DEMO_PASSWORD` (ve Vercelu typ sensitive).
+Demo pro zájemce: každá role má vlastní demo účet, na přihlašovací stránce jsou tlačítka „Vyzkoušet jako …“. Přihlašuje se jménem a heslem `demo`, e-maily jsou jen technické a uživatel je nevidí. Server (`app/api/auth`) jméno přeloží na technický e-mail a heslo z env `DEMO_PASSWORD` (ve Vercelu typ sensitive, aspoň 8 znaků).
+
+| Jméno / heslo | Role a data ze seedu |
+| --- | --- |
+| `vlastnik.vera` / `demo` | vlastnice Věra Vlastníková: 4 obrazy, čekající žádosti (od Zbyňka a od Jana s výměnou) |
+| `zajemce.zbynek` / `demo` | zájemce Zbyněk Zájemný: jedna schválená zápůjčka (domluveno, kontakty viditelné) |
+| `provozovatel` / `demo` | provozovatelka Dana Demová: administrace `/administrace` |
+
+Skryté aliasy (na stránce nejsou): `demo` / `demo` = provozovatel, dřívější `demo1`–`demo3` = vlastník, zájemce, provozovatel.
+
+**Demo účty se zakládají samy**, nic se neregistruje ani nespouští ručně:
+- Při produkčním buildu (`vercel-build`: migrace → `scripts/demo-setup.mjs` → `next build`) se účty idempotentně zapíšou přímo do schématu `neon_auth` (Neon Auth = Managed Better Auth, uživatelé žijí v databázi appky): uživatel s ověřeným e-mailem + credential účet s hashem hesla ve formátu Better Auth (scrypt, `salt:hash`). Nezávisí to na trusted domains, webhooku `user.before_create` ani na ověřování e-mailu. Když se `DEMO_PASSWORD` změní, heslo se při dalším buildu srovná. Spolu s nimi vzniknou fiktivní sousedé Jan a Eva (bez hesla), pak `seed.sql` a fotky do Object Storage.
+- Pojistka: když demo účet při přihlášení chybí, server ho založí těsně před přihlášením (`lib/demo-ensure.ts`).
+- Chyba v `demo-setup` build nezastaví (jen se zaloguje).
+
+Role se odvozuje jen z e-mailu, v appce ji nejde změnit. Další provozovatele jde přidat env `OPERATOR_EMAILS`. Demo účty jsou sdílené: kdo přijme žádost nebo posune zápůjčku, změní data i dalším.

@@ -4,6 +4,7 @@ import { Disclaimer } from "@/components/disclaimer";
 import { FeedbackButton } from "@/components/feedback";
 import { SignOutButton } from "@/components/sign-out-button";
 import { currentProfile } from "@/lib/access";
+import { profileIsOperator } from "@/lib/admin";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <Link href="/pridat">Nabídnout obraz</Link>
                 <Link href="/moje-obrazy">Moje obrazy</Link>
                 <Link href="/zapujcky">Zápůjčky</Link>
+                {profileIsOperator(profile) && <Link href="/administrace">Administrace</Link>}
               </>
             )}
             <span className="ml-auto flex gap-4">

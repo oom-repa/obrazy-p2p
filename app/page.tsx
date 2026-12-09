@@ -10,7 +10,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   // Obrazy jsou veřejné jen pro přihlášené – nepřihlášený uvidí úvod.
   const user = await currentUser();
   if (!user) return <Intro />;
-  await ensureDemoData(user.id);
+  await ensureDemoData(user.id, user.email);
 
   const filters = parseFilters(await searchParams);
   const [results, cities] = await Promise.all([searchArtworks(filters), catalogCities()]);
