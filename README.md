@@ -59,6 +59,8 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 4. **Zápůjčka** (`/zapujcka/[id]`): po přijetí obě strany vidí kontakty; stavy domluveno → předáno → vráceno. U výměny jsou půjčené oba obrazy, po vrácení se oba vrátí do katalogu. Blížící se konec (≤ 14 dní) = štítek v přehledu.
 5. **Důvěra:** po vrácení palec + komentář; veřejný profil `/uzivatel/[id]` s počtem úspěšných zápůjček.
 
+6. **Zpětná vazba** (`components/feedback.tsx`, `app/feedback-actions.ts`, `lib/feedback.ts`): tlačítko „Zpětná vazba“ na každé stránce i pro nepřihlášené (Chyba / Nápad / Dojem, text s diktováním, nepovinně „Kdo jste“). Samo se přiloží adresa stránky, verze (commit), účet a role, prohlížeč, velikost okna a poslední chyba z konzole, nikdy obsah z appky. Otázky ve správnou chvíli (nejvýš jednou za návštěvu, jdou zavřít): po odeslání žádosti a po vložení obrazu „Co by vás uklidnilo ohledně poškození?“ (palec + věta; odpověď pak autor vidí u žádosti v `/zapujcky` a u obrazu), u prázdného výsledku filtru „Jaký obraz hledáte?“. Ukládá se do tabulky `feedback` a s env `FEEDBACK_GITHUB_TOKEN` zároveň jako issue do soukromého repa `FEEDBACK_GITHUB_REPO` (výchozí `oom-repa/zpetna-vazba`) se štítkem `obrazy-p2p`. Odkaz `?od=jmeno` se uloží do cookie a přidá ke všemu, co ten člověk pošle.
+
 **Soukromí:** e-mail a telefon se čtou jen v `getLoanForParty` (`lib/queries.ts`) pro dvě strany zápůjčky. Zápisy kontrolují vlastníka nebo strany zápůjčky v `app/actions.ts`; jednu běžící zápůjčku na obraz hlídá i unikátní index.
 
 ## Struktura
@@ -88,5 +90,7 @@ Docker: `docker build -t obrazy-p2p . && docker run -p 3000:3000 --env-file .env
 Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, build command `npm run vercel-build`, Node 22, proměnné z `.env.example` jako *sensitive*. V Neonu přidat produkční adresu do *Auth → trusted domains*. Postup: `PLAYBOOK.md` v `oom-repa/factory`.
 
 Registrace jen pro pozvané: e-maily nebo domény (`@firma.cz`) z env `ALLOWED_EMAILS` (čárkami, typ *plain*; prázdné = nikdo, přihlášení existujících účtů funguje dál). Kontrolu v `app/api/auth` jde obejít přímým voláním Neon Auth, proto ji skutečně vynucuje blokující webhook Neon Auth `user.before_create` na `https://<adresa appky>/api/neon-auth-webhook` (*Settings → Better Auth → Webhooks*).
+
+Zpětná vazba: v env `FEEDBACK_GITHUB_TOKEN` (sensitive) fine-grained token jen s právem *Issues: write* na repu se zpětnou vazbou; bez něj se zpětná vazba jen uloží do DB.
 
 Demo pro zájemce: přihlášení jménem `demo` a heslem `demo` server přeloží na demo účet `demo@obrazy-p2p-demo.cz` (`lib/demo-account.ts`); jeho heslo je jen v env `DEMO_PASSWORD` (ve Vercelu typ sensitive).

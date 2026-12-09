@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArtworkCard } from "@/components/artwork-card";
+import { FeedbackQuestion } from "@/components/feedback";
 import { currentUser } from "@/lib/auth";
 import { ensureDemoData } from "@/lib/demo-data";
 import { TECHNIQUES, VALUE_BANDS, parseFilters } from "@/lib/artworks";
@@ -75,7 +76,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
 
       <p className="muted mb-4">Obrazů: {results.length}</p>
       {results.length === 0 ? (
-        <p className="py-16 text-center text-stone-500">Nic jsme nenašli. Zkuste uvolnit filtry.</p>
+        <div className="mx-auto max-w-xl">
+          <p className="py-16 text-center text-stone-500">Nic jsme nenašli. Zkuste uvolnit filtry.</p>
+          <FeedbackQuestion question="empty_catalog" />
+        </div>
       ) : (
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
           {results.map((artwork) => (

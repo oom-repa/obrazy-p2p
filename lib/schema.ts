@@ -1,5 +1,6 @@
 import { boolean, date, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import type { ArtworkStatus, LoanStatus, RequestStatus, Technique, ValueBand } from "./artworks.ts";
+import type { FeedbackKind, QuestionKey, SubjectType } from "./feedback.ts";
 
 // Zrcadlí migrations/*.sql – tabulky se zakládají migracemi, ne Drizzlem.
 
@@ -56,6 +57,28 @@ export const loans = pgTable("loans", {
   agreedAt: date("agreed_at").notNull(),
   handedOverAt: date("handed_over_at"),
   returnedAt: date("returned_at"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const feedback = pgTable("feedback", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: text("kind").$type<FeedbackKind>().notNull(),
+  question: text("question").$type<QuestionKey>(),
+  thumbsUp: boolean("thumbs_up"),
+  subjectType: text("subject_type").$type<SubjectType>(),
+  subjectId: uuid("subject_id"),
+  message: text("message").notNull().default(""),
+  who: text("who").notNull().default(""),
+  ref: text("ref").notNull().default(""),
+  pageUrl: text("page_url").notNull().default(""),
+  appVersion: text("app_version").notNull().default(""),
+  userId: text("user_id"),
+  userEmail: text("user_email").notNull().default(""),
+  userRole: text("user_role").notNull().default(""),
+  userAgent: text("user_agent").notNull().default(""),
+  viewport: text("viewport").notNull().default(""),
+  lastError: text("last_error").notNull().default(""),
+  githubIssueUrl: text("github_issue_url"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -110,7 +110,7 @@ export async function sendRequest(artworkId: string, form: FormData) {
     offeredArtworkId = own?.id ?? null;
   }
   const duration = Number(text(form, "durationMonths"));
-  await db()
+  const [request] = await db()
     .insert(loanRequests)
     .values({
       artworkId,
@@ -118,8 +118,9 @@ export async function sendRequest(artworkId: string, form: FormData) {
       message: text(form, "message"),
       offeredArtworkId,
       durationMonths: (DURATIONS as readonly number[]).includes(duration) ? duration : 3,
-    });
-  redirect("/zapujcky?odeslano=1");
+    })
+    .returning({ id: loanRequests.id });
+  redirect(`/zapujcky?odeslano=${request.id}`); // id pro otázku o jistotě (components/feedback.tsx)
 }
 
 /** Čekající žádost o můj obraz, jinak chyba. */
