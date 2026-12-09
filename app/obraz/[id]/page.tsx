@@ -1,23 +1,34 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { sendRequest } from "@/app/actions";
+import { FeedbackQuestion } from "@/components/feedback";
+import { SafetyAnswer } from "@/components/safety-answer";
 import { UserBadge } from "@/components/user-badge";
 import { requireProfile } from "@/lib/access";
 import { ARTWORK_STATUS, DURATIONS, TECHNIQUES, VALUE_BANDS, formatDuration, formatSize } from "@/lib/artworks";
-import { getArtwork, getMyAvailableArtworks, hasPendingRequest } from "@/lib/queries";
+import { getArtwork, getMyAvailableArtworks, getSafetyAnswers, hasPendingRequest } from "@/lib/queries";
 import { photoUrl } from "@/lib/storage";
 
-export default async function ArtworkPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ArtworkPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ novy?: string }>;
+}) {
   const { id } = await params;
+  const justAdded = Boolean((await searchParams).novy);
   const profile = await requireProfile();
   const artwork = await getArtwork(id, profile.userId);
   if (!artwork) notFound();
   const isOwner = profile.userId === artwork.ownerId;
-  const [photos, myArtworks, alreadyAsked] = await Promise.all([
+  const [photos, myArtworks, alreadyAsked, answers] = await Promise.all([
     Promise.all(artwork.photoKeys.map(photoUrl)),
     isOwner ? [] : getMyAvailableArtworks(profile.userId),
     isOwner ? false : hasPendingRequest(artwork.id, profile.userId),
+    isOwner ? getSafetyAnswers("artwork", [artwork.id], profile.userId) : null,
   ]);
+  const answer = answers?.get(artwork.id);
 
   return (
     <div className="grid gap-10 lg:grid-cols-[3fr_2fr]">
@@ -53,9 +64,11 @@ export default async function ArtworkPage({ params }: { params: Promise<{ id: st
         {isOwner ? (
           <div className="card space-y-2">
             <p>Toto je váš obraz.</p>
+            {answer && <SafetyAnswer answer={answer} />}
             <Link href={`/moje-obrazy/${artwork.id}`} className="btn">
               Upravit
             </Link>
+            {justAdded && !answer && <FeedbackQuestion question="safety_artwork" subjectType="artwork" subjectId={artwork.id} />}
           </div>
         ) : artwork.status !== "available" ? (
           <p className="card">Obraz je právě půjčený. Po vrácení bude znovu k zapůjčení.</p>

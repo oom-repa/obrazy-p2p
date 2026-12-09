@@ -1,8 +1,9 @@
-import { and, asc, count, desc, eq, gte, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CatalogFilters } from "@/lib/artworks";
 import { db } from "@/lib/db";
-import { artworkPhotos, artworks, loanRequests, loans, profiles, reviews } from "@/lib/schema";
+import type { SubjectType } from "@/lib/feedback";
+import { artworkPhotos, artworks, feedback, loanRequests, loans, profiles, reviews } from "@/lib/schema";
 
 // Čtení dat. Pravidlo soukromí: kontakty (e-mail, telefon) se čtou jen v getLoanForParty,
 // tedy jen pro dvě strany přijaté žádosti. Obrazy vidí jen přihlášení (proxy.ts).
@@ -212,3 +213,20 @@ export async function hasPendingRequest(artworkId: string, userId: string) {
   return rows.length > 0;
 }
 
+
+/**
+ * Moje odpovědi na otázku o jistotě (kauce, pojištění, protokol) u žádostí nebo obrazů: id → poslední odpověď.
+ * Vidí je jen autor; celé znění jde i do repa se zpětnou vazbou.
+ */
+export async function getSafetyAnswers(subjectType: SubjectType, subjectIds: string[], userId: string) {
+  const answers = new Map<string, { thumbsUp: boolean | null; message: string }>();
+  const ids = subjectIds.filter(isUuid);
+  if (ids.length === 0) return answers;
+  const rows = await db()
+    .select({ subjectId: feedback.subjectId, thumbsUp: feedback.thumbsUp, message: feedback.message })
+    .from(feedback)
+    .where(and(eq(feedback.subjectType, subjectType), inArray(feedback.subjectId, ids), eq(feedback.userId, userId)))
+    .orderBy(asc(feedback.createdAt)); // novější přepíše starší
+  for (const r of rows) if (r.subjectId) answers.set(r.subjectId, { thumbsUp: r.thumbsUp, message: r.message });
+  return answers;
+}

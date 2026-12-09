@@ -1,20 +1,24 @@
 import Link from "next/link";
 import { acceptRequest, rejectRequest } from "@/app/actions";
+import { FeedbackQuestion } from "@/components/feedback";
+import { SafetyAnswer } from "@/components/safety-answer";
 import { UserBadge } from "@/components/user-badge";
 import { requireProfile } from "@/lib/access";
 import { LOAN_STATUS, REQUEST_STATUS, formatDate, formatDuration, isEndingSoon, loanDueDate } from "@/lib/artworks";
-import { getLoansOverview } from "@/lib/queries";
+import { getLoansOverview, getSafetyAnswers } from "@/lib/queries";
 
 export default async function LoansPage({ searchParams }: { searchParams: Promise<{ odeslano?: string }> }) {
   const profile = await requireProfile();
   const { incoming, outgoing, loans } = await getLoansOverview(profile.userId);
-  const sent = (await searchParams).odeslano;
+  const sent = (await searchParams).odeslano; // id právě odeslané žádosti
+  const answers = await getSafetyAnswers("request", [...outgoing.map((r) => r.id), ...(sent ? [sent] : [])], profile.userId);
   const today = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="max-w-4xl">
       <h1 className="h1">Zápůjčky</h1>
       {sent && <p className="mb-4 rounded-md bg-stone-100 px-3 py-2">Žádost odeslána. Vlastník ji teď přijme, nebo odmítne.</p>}
+      {sent && !answers.has(sent) && <FeedbackQuestion question="safety_request" subjectType="request" subjectId={sent} />}
 
       <h2 className="h2">Žádosti o moje obrazy ({incoming.length})</h2>
       {incoming.length === 0 ? (
@@ -92,7 +96,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
         <ul className="space-y-2">
           {outgoing.map((r) => (
             <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-stone-100 pb-2">
-              <span>
+              <span className="space-y-1">
                 <Link href={`/obraz/${r.artworkId}`} className="link font-medium">
                   {r.artworkTitle}
                 </Link>{" "}
@@ -100,6 +104,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                   od {r.ownerName} · {formatDuration(r.durationMonths)}
                   {r.offeredTitle && ` · výměnou za ${r.offeredTitle}`}
                 </span>
+                {answers.get(r.id) && <SafetyAnswer answer={answers.get(r.id)!} />}
               </span>
               <span className="chip">{REQUEST_STATUS[r.status]}</span>
             </li>
