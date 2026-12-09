@@ -45,7 +45,7 @@ export function ArtworkForm({ artwork, update }: { artwork?: Artwork; update?: (
         );
         keys.forEach((key) => form.append("photoKeys", key)); // v pořadí, v jakém byly vybrané
         setProgress("Ukládám obraz…");
-        router.push(`/obraz/${await createArtwork(form)}`);
+        router.push(`/obraz/${await createArtwork(form)}?novy=1`); // novy = otázka o jistotě
       } catch (e) {
         setError(e instanceof Error ? e.message : "Nepovedlo se");
         setProgress("");
