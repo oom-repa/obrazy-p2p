@@ -72,7 +72,12 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           <section className="mt-6 space-y-3 border-t border-stone-200 pt-6">
             <h2 className="font-serif text-lg">Vyzkoušet bez registrace</h2>
             <p className="text-sm text-stone-500">
-              Jméno podle role (např. {DEMO_ACCOUNTS[0].login}), heslo vždy <b>{DEMO_PASSWORD_LOGIN}</b>.
+              Jméno podle role (např. {DEMO_ACCOUNTS[0].login}), heslo vždy <b>{DEMO_PASSWORD_LOGIN}</b>. Co v demu
+              funguje a jak ho předvést:{" "}
+              <Link href="/o-demu" className="link">
+                O tomto demu
+              </Link>
+              .
             </p>
             {DEMO_ACCOUNTS.map((account) => (
               <div key={account.login} className="space-y-1">

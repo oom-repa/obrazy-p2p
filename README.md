@@ -51,6 +51,42 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 - Rozhoduje, jestli prototyp ukáže podnikatelský potenciál nápadu.
 - Repo je veřejné: žádná tajemství, v seedu jen vymyšlená data.
 
+## Demo
+
+Stejný text je v appce na stránce **O tomto demu** (`/o-demu`, odkaz v hlavičce a na přihlašovací stránce, funguje i bez přihlášení).
+
+Obrazy na půl roku je půjčovna obrazů mezi sousedy. Kdo má doma obraz, nabídne ho, půjčí si jiný a za pár měsíců obrazy zase vymění. Appka řeší nabídku, žádost a domluvu; předání, kauci a pojištění si lidé domlouvají sami.
+
+**Role** (heslo všech demo účtů `demo`, na přihlašovací stránce stačí „Vyzkoušet jako …“):
+- **Vlastník** (`vlastnik.vera`) nabízí své obrazy a přijímá nebo odmítá žádosti.
+- **Zájemce** (`zajemce.zbynek`) hledá v katalogu a posílá žádosti, případně nabídne vlastní obraz na výměnu. Ve skutečnosti je každý uživatel vlastníkem i zájemcem zároveň.
+- **Provozovatel** (`provozovatel`) má navíc administraci s přehledem celé platformy.
+
+**Co je plně funkční**
+- Přihlášení, registrace pozvaných a demo účty pro každou roli.
+- Nabídka obrazu s 1–5 fotkami (fotky se opravdu nahrávají a ukládají), úprava, skrytí.
+- Katalog s filtry město, styl, rozměry a hodnota; půjčené obrazy mají štítek „Právě půjčeno“.
+- Žádost o zápůjčku na 1, 3 nebo 6 měsíců, volitelně s nabídkou vlastního obrazu na výměnu; vlastník ji přijme nebo odmítne.
+- Po přijetí obě strany vidí kontakty (e-mail a telefon), dřív ne.
+- Zápůjčka ve stavech domluveno → předáno → vráceno, u výměny se posouvají oba obrazy; po vrácení se obraz vrátí do katalogu.
+- Štítek „Blíží se konec“ v přehledu zápůjček, hodnocení palcem a komentářem, počet úspěšných zápůjček na profilu.
+- Administrace provozovatele (přehled všeho, jen čtení) a tlačítko „Zpětná vazba“ na každé stránce.
+
+**Co je simulované nebo chybí**
+- Všechna data jsou vymyšlená: lidé, obrazy, telefony i e-maily. Fotky jsou vygenerované obrázky.
+- Sousedé Jan Vymyšlený a Eva Ukázková jsou fiktivní, za ně se přihlásit nejde. Jejich žádosti jsou připravené předem.
+- Nikomu se nic neposílá: žádné e-maily ani upozornění, novou žádost uvidíte jen po přihlášení.
+- Platby, kauce, pojištění, doprava a chat záměrně nejsou. Předání a vrácení se v appce jen označí tlačítkem, skutečně probíhá mimo appku.
+- Konec zápůjčky je jen štítek, appka nic nevymáhá ani nepřipomíná.
+- Demo účty jsou sdílené: co v nich změníte, uvidí i další, kdo demo zkouší. Výchozí stav vrátí „Přegenerovat demo data“.
+
+**Ukázka za pět minut**
+1. Přihlaste se jako zájemce Zbyněk. V katalogu vyfiltrujte třeba město Brno, otevřete obraz a pošlete žádost na 3 měsíce.
+2. Odhlaste se a přihlaste jako vlastnice Věra. V „Zápůjčky“ čekají dvě žádosti: od Zbyňka na „Ranní jezero“ a od Jana na „Tečky a kruhy“ s nabídkou výměny. Přijměte jednu z nich; na stránce zápůjčky jsou teď vidět kontakty obou stran.
+3. Na zápůjčce klikněte „Obraz je předaný“ a pak „Obraz je vrácený“. Obraz je zpátky v katalogu a můžete dát hodnocení palcem a komentářem; v profilu přibude úspěšná zápůjčka.
+4. Přihlaste se jako provozovatelka Dana a v „Administrace“ ukažte přehled uživatelů, obrazů, žádostí a zápůjček.
+5. Po ukázce vraťte demo do výchozího stavu tlačítkem „Přegenerovat demo data“.
+
 ## Jak to funguje
 
 1. **Moje obrazy** (`/pridat`, `/moje-obrazy`): 1–5 fotek (zmenšení v prohlížeči, nahrání přímo do Object Storage přes presigned URL), název, autor, rozměry, technika, hodnotové pásmo, město, popis, stav.
@@ -59,6 +95,7 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 4. **Zápůjčka** (`/zapujcka/[id]`): po přijetí obě strany vidí kontakty; stavy domluveno → předáno → vráceno. U výměny jsou půjčené oba obrazy, po vrácení se oba vrátí do katalogu. Blížící se konec (≤ 14 dní) = štítek v přehledu.
 5. **Důvěra:** po vrácení palec + komentář; veřejný profil `/uzivatel/[id]` s počtem úspěšných zápůjček.
 6. **Administrace** (`/administrace`): jen pro provozovatele, přehled uživatelů, obrazů, žádostí a zápůjček (jen čtení).
+7. **Přegenerovat demo data** (tlačítko v administraci a na `/o-demu` pro přihlášené, s potvrzením; `app/demo-actions.ts`, `lib/demo-reset.mjs`): v jedné transakci smaže hodnocení, zápůjčky, žádosti, obrazy a profily, zajistí demo účty všech rolí a znovu spustí `seed.sql`. Data v seedu jsou relativní k dnešku. Nemaže účty v `neon_auth` ani zpětnou vazbu; soubory nahraných fotek zůstanou v Object Storage nepoužité. Z příkazové řádky `npm run db:reset`.
 
 6. **Zpětná vazba** (`components/feedback.tsx`, `app/feedback-actions.ts`, `lib/feedback.ts`): tlačítko „Zpětná vazba“ na každé stránce i pro nepřihlášené (Chyba / Nápad / Dojem, text s diktováním, nepovinně „Kdo jste“). Samo se přiloží adresa stránky, verze (commit), účet a role, prohlížeč, velikost okna a poslední chyba z konzole, nikdy obsah z appky. Otázky ve správnou chvíli (nejvýš jednou za návštěvu, jdou zavřít): po odeslání žádosti a po vložení obrazu „Co by vás uklidnilo ohledně poškození?“ (palec + věta; odpověď pak autor vidí u žádosti v `/zapujcky` a u obrazu), u prázdného výsledku filtru „Jaký obraz hledáte?“. Ukládá se do tabulky `feedback` a s env `FEEDBACK_GITHUB_TOKEN` zároveň jako issue do soukromého repa `FEEDBACK_GITHUB_REPO` (výchozí `oom-repa/zpetna-vazba`) se štítkem `obrazy-p2p`. Odkaz `?od=jmeno` se uloží do cookie a přidá ke všemu, co ten člověk pošle.
 
@@ -66,14 +103,15 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 
 ## Struktura
 
-- `app/` – stránky, server actions (`app/actions.ts`), `app/api/health`
+- `app/` – stránky, server actions (`app/actions.ts`), `app/api/health`, `app/o-demu` (O tomto demu)
 - `lib/` – `artworks.ts` (číselníky, stavy, termíny, filtry; čistá logika), `queries.ts` (čtení), `access.ts` (profil přihlášeného), `storage.ts` (S3), `schema.ts` (zrcadlí migrace)
 - `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); nasazenou migraci needitovat, přidat novou
 - `scripts/demo-setup.mjs` – po migracích při produkčním buildu (a v Dockeru při startu): založí demo účty, nahraje `seed.sql` a fotky ze `seed/photos`; idempotentní (ručně `npm run db:seed`)
-- `seed.sql` + `seed/photos` – 8 fiktivních obrazů od 3 uživatelů + 1 běžící zápůjčka, data demo účtů rolí (fotky jsou vlastní generované obrázky)
+- `seed.sql` + `seed/photos` – 8 fiktivních obrazů od 3 uživatelů + 1 běžící zápůjčka, data demo účtů rolí (fotky jsou vlastní generované obrázky); datumy relativní k dnešku, bez testovacích zbytků (hlídá `tests/demo-reset.test.ts`)
+- `lib/demo-reset.mjs` – „Přegenerovat demo data“ (smazání dat appky + `seed.sql`), volá ho `app/demo-actions.ts` i `npm run db:reset`
 - `lib/demo-data.ts` – kdo ještě nemá vlastní obraz, dostane po přihlášení 2 ukázkové obrazy, příchozí a odeslanou žádost (demo účty rolí ne, ty mají data ze `seed.sql`)
 - `lib/demo-accounts.mjs` – seznam demo účtů; `lib/demo-account.ts` – přeložení přihlašovacího jména na účet a kdo je provozovatel; `lib/demo-provision.mjs` – založení účtů v `neon_auth`; `lib/admin.ts` – dotazy administrace
-- `tests/` – `node --test`
+- `tests/` – `node --test`, bez databáze (nic po sobě v demo datech nenechávají)
 
 ## Spuštění
 
@@ -82,6 +120,7 @@ cp .env.example .env.local   # hodnoty z Neon konzole (Postgres, Auth, Storage)
 npm install
 npm run db:migrate
 npm run db:seed              # demo účty + ukázková data (potřebuje DEMO_PASSWORD)
+npm run db:reset             # smaže data appky a nahraje výchozí sadu znovu (jako tlačítko „Přegenerovat demo data“)
 npm run dev
 npm test && npm run lint && npm run build
 ```
@@ -111,4 +150,4 @@ Skryté aliasy (na stránce nejsou): `demo` / `demo` = provozovatel, dřívějš
 - Pojistka: když demo účet při přihlášení chybí, server ho založí těsně před přihlášením (`lib/demo-ensure.ts`).
 - Chyba v `demo-setup` build nezastaví (jen se zaloguje).
 
-Role se odvozuje jen z e-mailu, v appce ji nejde změnit. Další provozovatele jde přidat env `OPERATOR_EMAILS`. Demo účty jsou sdílené: kdo přijme žádost nebo posune zápůjčku, změní data i dalším.
+Role se odvozuje jen z e-mailu, v appce ji nejde změnit. Další provozovatele jde přidat env `OPERATOR_EMAILS`. Demo účty jsou sdílené: kdo přijme žádost nebo posune zápůjčku, změní data i dalším. Výchozí stav vrátí tlačítko „Přegenerovat demo data“ (administrace nebo `/o-demu`).

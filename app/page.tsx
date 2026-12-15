@@ -107,7 +107,13 @@ function Intro() {
           Přihlásit
         </Link>
       </div>
-      <p className="muted mt-6">Katalog obrazů vidí jen přihlášení.</p>
+      <p className="muted mt-6">
+        Katalog obrazů vidí jen přihlášení. Jde o demo –{" "}
+        <Link href="/o-demu" className="link">
+          co v něm funguje a jak ho vyzkoušet
+        </Link>
+        .
+      </p>
     </section>
   );
 }
