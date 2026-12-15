@@ -51,6 +51,42 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 - Rozhoduje, jestli prototyp ukáže podnikatelský potenciál nápadu.
 - Repo je veřejné: žádná tajemství, v seedu jen vymyšlená data.
 
+## Demo
+
+Stejný text je v appce na stránce **O tomto demu** (`/o-demu`, odkaz v hlavičce a na přihlašovací stránce, funguje i bez přihlášení).
+
+Obrazy na půl roku je půjčovna obrazů mezi sousedy. Kdo má doma obraz, nabídne ho, půjčí si jiný a za pár měsíců obrazy zase vymění. Appka řeší nabídku, žádost a domluvu; předání, kauci a pojištění si lidé domlouvají sami.
+
+**Role** (heslo všech demo účtů `demo`, na přihlašovací stránce stačí „Vyzkoušet jako …“):
+- **Vlastník** (`vlastnik.vera`) nabízí své obrazy a přijímá nebo odmítá žádosti.
+- **Zájemce** (`zajemce.zbynek`) hledá v katalogu a posílá žádosti, případně nabídne vlastní obraz na výměnu. Ve skutečnosti je každý uživatel vlastníkem i zájemcem zároveň.
+- **Provozovatel** (`provozovatel`) má navíc administraci s přehledem celé platformy.
+
+**Co je plně funkční**
+- Přihlášení, registrace pozvaných a demo účty pro každou roli.
+- Nabídka obrazu s 1–5 fotkami (fotky se opravdu nahrávají a ukládají), úprava, skrytí.
+- Katalog s filtry město, styl, rozměry a hodnota; půjčené obrazy mají štítek „Právě půjčeno“.
+- Žádost o zápůjčku na 1, 3 nebo 6 měsíců, volitelně s nabídkou vlastního obrazu na výměnu; vlastník ji přijme nebo odmítne.
+- Po přijetí obě strany vidí kontakty (e-mail a telefon), dřív ne.
+- Zápůjčka ve stavech domluveno → předáno → vráceno, u výměny se posouvají oba obrazy; po vrácení se obraz vrátí do katalogu.
+- Štítek „Blíží se konec“ v přehledu zápůjček, hodnocení palcem a komentářem, počet úspěšných zápůjček na profilu.
+- Administrace provozovatele (přehled všeho, jen čtení) a tlačítko „Zpětná vazba“ na každé stránce.
+
+**Co je simulované nebo chybí**
+- Všechna data jsou vymyšlená: lidé, obrazy, telefony i e-maily. Fotky jsou vygenerované obrázky.
+- Sousedé Jan Vymyšlený a Eva Ukázková jsou fiktivní, za ně se přihlásit nejde. Jejich žádosti jsou připravené předem.
+- Nikomu se nic neposílá: žádné e-maily ani upozornění, novou žádost uvidíte jen po přihlášení.
+- Platby, kauce, pojištění, doprava a chat záměrně nejsou. Předání a vrácení se v appce jen označí tlačítkem, skutečně probíhá mimo appku.
+- Konec zápůjčky je jen štítek, appka nic nevymáhá ani nepřipomíná.
+- Demo účty jsou sdílené: co v nich změníte, uvidí i další, kdo demo zkouší. Výchozí stav vrátí „Přegenerovat demo data“.
+
+**Ukázka za pět minut**
+1. Přihlaste se jako zájemce Zbyněk. V katalogu vyfiltrujte třeba město Brno, otevřete obraz a pošlete žádost na 3 měsíce.
+2. Odhlaste se a přihlaste jako vlastnice Věra. V „Zápůjčky“ čekají dvě žádosti: od Zbyňka na „Ranní jezero“ a od Jana na „Tečky a kruhy“ s nabídkou výměny. Přijměte jednu z nich; na stránce zápůjčky jsou teď vidět kontakty obou stran.
+3. Na zápůjčce klikněte „Obraz je předaný“ a pak „Obraz je vrácený“. Obraz je zpátky v katalogu a můžete dát hodnocení palcem a komentářem; v profilu přibude úspěšná zápůjčka.
+4. Přihlaste se jako provozovatelka Dana a v „Administrace“ ukažte přehled uživatelů, obrazů, žádostí a zápůjček.
+5. Po ukázce vraťte demo do výchozího stavu tlačítkem „Přegenerovat demo data“.
+
 ## Jak to funguje
 
 1. **Moje obrazy** (`/pridat`, `/moje-obrazy`): 1–5 fotek (zmenšení v prohlížeči, nahrání přímo do Object Storage přes presigned URL), název, autor, rozměry, technika, hodnotové pásmo, město, popis, stav.
@@ -66,7 +102,7 @@ Lidé, kteří mají doma obrazy a chtějí je obměňovat.
 
 ## Struktura
 
-- `app/` – stránky, server actions (`app/actions.ts`), `app/api/health`
+- `app/` – stránky, server actions (`app/actions.ts`), `app/api/health`, `app/o-demu` (O tomto demu)
 - `lib/` – `artworks.ts` (číselníky, stavy, termíny, filtry; čistá logika), `queries.ts` (čtení), `access.ts` (profil přihlášeného), `storage.ts` (S3), `schema.ts` (zrcadlí migrace)
 - `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); nasazenou migraci needitovat, přidat novou
 - `scripts/demo-setup.mjs` – po migracích při produkčním buildu (a v Dockeru při startu): založí demo účty, nahraje `seed.sql` a fotky ze `seed/photos`; idempotentní (ručně `npm run db:seed`)

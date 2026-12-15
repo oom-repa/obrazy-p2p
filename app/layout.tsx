@@ -34,6 +34,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </>
             )}
             <span className="ml-auto flex gap-4">
+              <Link href="/o-demu" className="text-stone-500">
+                O tomto demu
+              </Link>
               {profile ? (
                 <>
                   <Link href="/profil" className="text-stone-500">

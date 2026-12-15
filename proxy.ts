@@ -1,12 +1,12 @@
 import type { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 
-// Obrazy jsou veřejné jen pro přihlášené. Bez přihlášení: úvodní stránka, health a webhook Neon Auth (ověřený podpisem)
+// Obrazy jsou veřejné jen pro přihlášené. Bez přihlášení: úvodní stránka, „O tomto demu“, health a webhook Neon Auth (ověřený podpisem)
 // (přihlašovací stránky a /api/auth jsou veřejné samy).
 export default function proxy(request: NextRequest) {
   return auth().middleware({
     loginUrl: "/auth/sign-in",
-    publicRoutes: ["/", "/api/health", "/api/neon-auth-webhook"],
+    publicRoutes: ["/", "/o-demu", "/api/health", "/api/neon-auth-webhook"],
   })(request);
 }
 
