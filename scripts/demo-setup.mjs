@@ -4,10 +4,15 @@
 // 3) nahraje fotky ze seed/photos do Object Storage (přepsání stejných souborů nevadí).
 // Na Vercelu jen při produkčním buildu (jako migrace), preview deploye databázi nemění.
 // Chyba tu build nezastaví: demo účet se pojistně založí i při prvním přihlášení.
+// S přepínačem --reset (`npm run db:reset`) místo kroku 2 smaže data appky a nahraje seed.sql znovu
+// (stejně jako tlačítko „Přegenerovat demo data“, lib/demo-reset.mjs).
 import { readFile, readdir } from "node:fs/promises";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import pg from "pg";
 import { ensureDemoAccounts } from "../lib/demo-provision.mjs";
+import { resetDemoData } from "../lib/demo-reset.mjs";
+
+const reset = process.argv.includes("--reset");
 
 if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") {
   console.log(`demo-setup: přeskočeno (VERCEL_ENV=${process.env.VERCEL_ENV})`);
@@ -21,14 +26,21 @@ if (!process.env.DATABASE_URL) {
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL.replace("-pooler.", ".") });
 try {
   await client.connect();
-  if (process.env.DEMO_PASSWORD) {
+  const seedSql = await readFile(new URL("../seed.sql", import.meta.url), "utf8");
+  if (reset) {
+    if (!process.env.DEMO_PASSWORD) console.warn("demo-setup: chybí DEMO_PASSWORD, demo účty nezakládám");
+    await resetDemoData(client, { password: process.env.DEMO_PASSWORD, seedSql });
+    console.log("demo-setup: demo data přegenerovaná");
+  } else if (process.env.DEMO_PASSWORD) {
     const created = await ensureDemoAccounts(client, process.env.DEMO_PASSWORD);
     console.log(`demo-setup: demo účty v pořádku${created.length ? `, nově založeno ${created.length}` : ""}`);
   } else {
     console.warn("demo-setup: chybí DEMO_PASSWORD, demo účty nezakládám");
   }
-  await client.query(await readFile(new URL("../seed.sql", import.meta.url), "utf8"));
-  console.log("demo-setup: ukázková data hotová");
+  if (!reset) {
+    await client.query(seedSql);
+    console.log("demo-setup: ukázková data hotová");
+  }
 } catch (error) {
   console.error("demo-setup: selhalo –", error instanceof Error ? error.message : error);
 } finally {

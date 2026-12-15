@@ -2,7 +2,9 @@
 -- (vlastnik.vera a zajemce.zbynek, druhý blok dole). Fotky jsou vlastní generované obrázky v seed/photos.
 -- Spouští se samo při produkčním buildu (scripts/demo-setup.mjs), který předtím v neon_auth založí
 -- demo účty (demo@ = provozovatel, vlastnik@, zajemce@) i fiktivní sousedy jan@ a eva@obrazy-p2p-demo.cz.
--- Oba bloky jsou idempotentní: když data už jsou, přeskočí se.
+-- Oba bloky jsou idempotentní: když data už jsou, přeskočí se. Data (datumy) jsou relativní k dnešku.
+-- „Přegenerovat demo data“ (lib/demo-reset.mjs) nejdřív smaže data appky a pak tenhle soubor spustí znovu.
+-- Jen vymyšlená data bez testovacích zbytků (hlídá tests/demo-reset.test.ts).
 DO $$
 DECLARE
   demo text := (SELECT id::text FROM neon_auth."user" WHERE email = 'demo@obrazy-p2p-demo.cz');
@@ -45,10 +47,11 @@ BEGIN
       WHEN 'Město v mlze' THEN '07-mesto-v-mlze' ELSE '08-kvetiny' END || '.jpg', 0
   FROM new_artworks;
 
-  -- Běžící zápůjčka: Dana má od června doma Janův „Rudý soumrak“ (konec v prosinci → badge „Blíží se konec“).
+  -- Běžící zápůjčka: Dana má skoro půl roku doma Janův „Rudý soumrak“ (konec za pár dní → štítek „Blíží se konec“).
+  -- Všechna data jsou relativní k dnešku, aby ukázka po přegenerování nikdy nevypadala zastarale.
   SELECT id INTO lent FROM artworks WHERE owner_id = jan AND title = 'Rudý soumrak';
-  INSERT INTO loans (artwork_id, lender_id, borrower_id, duration_months, status, agreed_at, handed_over_at)
-    VALUES (lent, jan, demo, 6, 'handed_over', '2026-06-10', '2026-06-15');
+  INSERT INTO loans (artwork_id, lender_id, borrower_id, duration_months, status, agreed_at, handed_over_at, created_at)
+    VALUES (lent, jan, demo, 6, 'handed_over', current_date - 178, current_date - 175, now() - interval '178 days');
   UPDATE artworks SET status = 'lent' WHERE id = lent;
 END $$;
 
@@ -98,21 +101,23 @@ BEGIN
   SELECT id INTO kviti FROM artworks WHERE owner_id = vlastnik AND title = 'Polní kvítí';
 
   -- Čekající žádost zájemce u vlastníka: vlastník ji přijme a oba uvidí kontakty.
-  INSERT INTO loan_requests (artwork_id, requester_id, message, duration_months) VALUES
-    (jezero, zajemce, 'Dobrý den, jezero by se krásně hodilo nad komodu v předsíni. Na tři měsíce, předání kdykoli o víkendu.', 3);
+  INSERT INTO loan_requests (artwork_id, requester_id, message, duration_months, created_at) VALUES
+    (jezero, zajemce, 'Dobrý den, jezero by se krásně hodilo nad komodu v předsíni. Na tři měsíce, předání kdykoli o víkendu.', 3,
+     now() - interval '1 day');
 
   -- Čekající žádost od Jana s nabídkou výměny (když Jan v databázi je).
   IF jan IS NOT NULL THEN
     SELECT id INTO kompozice FROM artworks WHERE owner_id = jan AND title = 'Kompozice s modrou' AND status = 'available';
-    INSERT INTO loan_requests (artwork_id, requester_id, message, offered_artwork_id, duration_months) VALUES
-      (kruhy, jan, 'Kruhy by mi sedly do pracovny. Nabízím na oplátku svou Kompozici s modrou.', kompozice, 6);
+    INSERT INTO loan_requests (artwork_id, requester_id, message, offered_artwork_id, duration_months, created_at) VALUES
+      (kruhy, jan, 'Kruhy by mi sedly do pracovny. Nabízím na oplátku svou Kompozici s modrou.', kompozice, 6,
+       now() - interval '2 days');
   END IF;
 
   -- Schválená zápůjčka zájemce: Polní kvítí, domluveno před třemi dny, zatím nepředáno.
-  INSERT INTO loan_requests (artwork_id, requester_id, message, duration_months, status)
-    VALUES (kviti, zajemce, 'Rád bych si kvítí pověsil na jaře do ložnice.', 6, 'accepted')
+  INSERT INTO loan_requests (artwork_id, requester_id, message, duration_months, status, created_at)
+    VALUES (kviti, zajemce, 'Rád bych si kvítí pověsil na jaře do ložnice.', 6, 'accepted', now() - interval '5 days')
     RETURNING id INTO accepted;
-  INSERT INTO loans (artwork_id, request_id, lender_id, borrower_id, duration_months, status, agreed_at)
-    VALUES (kviti, accepted, vlastnik, zajemce, 6, 'agreed', current_date - 3);
+  INSERT INTO loans (artwork_id, request_id, lender_id, borrower_id, duration_months, status, agreed_at, created_at)
+    VALUES (kviti, accepted, vlastnik, zajemce, 6, 'agreed', current_date - 3, now() - interval '3 days');
   UPDATE artworks SET status = 'lent' WHERE id = kviti;
 END $$;

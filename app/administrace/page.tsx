@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RegenerateDemoButton } from "@/components/regenerate-demo-button";
 import { requireProfile } from "@/lib/access";
 import { getAdminOverview, profileIsOperator } from "@/lib/admin";
 import { ARTWORK_STATUS, LOAN_STATUS, REQUEST_STATUS, formatDate, formatDuration } from "@/lib/artworks";
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
+  const { demo } = await searchParams;
   const profile = await requireProfile();
   if (!profileIsOperator(profile)) notFound();
   const data = await getAdminOverview();
@@ -21,6 +23,9 @@ export default async function AdminPage() {
         <Stat label="Čekající žádosti" value={pending} />
         <Stat label="Běžící zápůjčky" value={running} />
       </dl>
+
+      <h2 className="h2">Demo data</h2>
+      <RegenerateDemoButton from="/administrace" status={demo} />
 
       <h2 className="h2">Uživatelé</h2>
       <Table head={["Jméno", "E-mail", "Obrazů", "Zápůjček", "Od"]}>

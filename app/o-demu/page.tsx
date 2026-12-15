@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RegenerateDemoButton } from "@/components/regenerate-demo-button";
+import { currentUser } from "@/lib/auth";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD_LOGIN } from "@/lib/demo-account";
 
 // „O tomto demu“: co appka umí, co je opravdu funkční a co jen simulované, a jak demo předvést.
@@ -27,7 +29,9 @@ const SIMULATED = [
   "Demo účty jsou sdílené: co v nich změníte, uvidí i další, kdo demo zkouší. Výchozí stav vrátí „Přegenerovat demo data“.",
 ];
 
-export default function AboutDemoPage() {
+export default async function AboutDemoPage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
+  const { demo } = await searchParams;
+  const user = await currentUser();
   const [vlastnik, zajemce, provozovatel] = DEMO_ACCOUNTS;
   return (
     <article className="max-w-3xl space-y-4">
@@ -91,8 +95,21 @@ export default function AboutDemoPage() {
           Přihlaste se jako <b>{provozovatel.label}</b> a v „Administrace“ ukažte přehled uživatelů, obrazů, žádostí a
           zápůjček.
         </li>
-        <li>Po ukázce vraťte demo do výchozího stavu tlačítkem „Přegenerovat demo data“.</li>
+        <li>Po ukázce vraťte demo do výchozího stavu tlačítkem „Přegenerovat demo data“ (níže nebo v administraci).</li>
       </ol>
+
+      <h2 className="h2" id="pregenerovat">Přegenerovat demo data</h2>
+      {user ? (
+        <RegenerateDemoButton from="/o-demu" status={demo} />
+      ) : (
+        <p className="muted">
+          Tlačítko se ukáže po{" "}
+          <Link href="/auth/sign-in" className="link">
+            přihlášení
+          </Link>{" "}
+          (stačí kterýkoli demo účet).
+        </p>
+      )}
     </article>
   );
 }
