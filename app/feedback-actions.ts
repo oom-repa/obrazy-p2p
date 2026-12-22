@@ -1,7 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { DEMO_EMAIL } from "@/lib/demo-account";
@@ -15,6 +15,7 @@ import {
   type FeedbackRecord,
 } from "@/lib/feedback";
 import { feedback } from "@/lib/schema";
+import { GITHUB_TIMEOUT_MS, takeFeedbackSlot } from "@/lib/feedback-limit";
 
 // Zpětná vazba jde i od nepřihlášených. Uloží se do tabulky feedback a s env FEEDBACK_GITHUB_TOKEN
 // (smí jen zakládat issues v repu se zpětnou vazbou) se založí issue. Token zůstává na serveru.
@@ -41,7 +42,9 @@ export async function submitFeedback(input: FeedbackInput) {
   const question = isQuestionKey(input.question) ? input.question : null;
   const kind = question ? "question" : isFeedbackKind(input.kind) ? input.kind : "impression";
   const message = cut(input.message, 5000);
-  if (!message && input.thumbsUp == null) return { ok: false as const };
+  if (!message && input.thumbsUp == null) return { ok: false as const, error: "Napište prosím pár slov." };
+  const limited = await takeFeedbackSlot(db(), await headers(), user?.id);
+  if (limited) return { ok: false as const, error: limited };
 
   const record: FeedbackRecord = {
     kind,
@@ -80,6 +83,7 @@ async function createIssue(record: FeedbackRecord) {
   const post = (body: object) =>
     fetch(`https://api.github.com/repos/${repo}/issues`, {
       method: "POST",
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github+json",

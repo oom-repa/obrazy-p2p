@@ -69,10 +69,13 @@ export function FeedbackButton() {
   const [who, setWho] = useState("");
   const [sent, setSent] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState("");
 
   function send() {
     startTransition(async () => {
-      await submitFeedback({ kind, message, who, ...context() });
+      const result = await submitFeedback({ kind, message, who, ...context() });
+      setError(result.ok ? "" : result.error);
+      if (!result.ok) return;
       setSent(true);
       setMessage("");
     });
@@ -125,6 +128,7 @@ export function FeedbackButton() {
                 Kdo jste (nepovinné)
                 <input value={who} onChange={(e) => setWho(e.target.value)} placeholder="jméno nebo e-mail" className="input" />
               </label>
+              {error && <p className="text-red-700">{error}</p>}
               <button disabled={pending || !message.trim()} className="btn-primary w-full">
                 {pending ? "Odesílám…" : "Odeslat"}
               </button>
@@ -165,12 +169,15 @@ export function FeedbackQuestion({
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState("");
 
   if (!show || closed) return null;
 
   function send() {
     startTransition(async () => {
-      await submitFeedback({ kind: "question", question, thumbsUp, subjectType, subjectId, message, ...context() });
+      const result = await submitFeedback({ kind: "question", question, thumbsUp, subjectType, subjectId, message, ...context() });
+      setError(result.ok ? "" : result.error);
+      if (!result.ok) return;
       setSent(true);
       router.refresh(); // stránka pak ukáže uloženou odpověď
     });
@@ -202,6 +209,7 @@ export function FeedbackQuestion({
             onChange={setMessage}
             placeholder={q.thumbs ? "Jedna věta (nepovinné)" : "Např. velký abstraktní obraz do obýváku…"}
           />
+          {error && <p className="text-sm text-red-700">{error}</p>}
           <button onClick={send} disabled={pending || (thumbsUp === null && !message.trim())} className="btn-primary">
             {pending ? "Odesílám…" : "Odeslat"}
           </button>
